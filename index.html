@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中医五态人格测验</title>
+<style>
+  :root {
+    --ikb: #002FA7;
+    --lemon-yellow: #FFF200;
+    --lemon-green: #C4F700;
+    --safety-orange: #FF5F00;
+    --bg: #F5F5F0;
+    --card: #FFFFFF;
+    --text: #1A1A1A;
+    --text-secondary: #666666;
+    --border: #E0E0DC;
+    --radius: 2px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --font: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    background-image: radial-gradient(circle, #D0D0C8 0.5px, transparent 0.5px);
+    background-size: 20px 20px;
+  }
+  .container { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+  .header { text-align: center; padding: 60px 20px 40px; position: relative; }
+  .header .tag {
+    display: inline-block;
+    background: var(--ikb);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    padding: 4px 14px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .header h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 12px; }
+  .header p { font-size: 15px; color: var(--text-secondary); max-width: 520px; margin: 0 auto; }
+  .progress-wrap { position: sticky; top: 0; z-index: 100; background: var(--bg); padding: 12px 0; }
+  .progress-bar {
+    height: 3px; background: var(--border); border-radius: 0;
+    transition: background 0.3s;
+  }
+  .progress-fill {
+    height: 100%; background: var(--ikb);
+    transition: width 0.25s ease;
+  }
+  .progress-text {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--text-secondary); margin-top: 6px;
+    font-weight: 500;
+  }
+  .quiz-section { }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 20px 24px; margin-bottom: 1px;
+    transition: background 0.15s;
+  }
+  .card:hover { background: #FAFAF8; }
+  .card.selected { background: #F0F2FA; border-left: 3px solid var(--ikb); }
+  .card .q-num {
+    display: inline-block; font-size: 13px; font-weight: 700;
+    color: var(--ikb); min-width: 32px;
+  }
+  .card .q-text { font-size: 15px; display: inline; }
+  .card .options { margin-top: 10px; display: flex; gap: 24px; }
+  .card .options label {
+    cursor: pointer; font-size: 14px; font-weight: 500;
+    padding: 6px 20px; border: 1px solid var(--border);
+    transition: all 0.15s; user-select: none;
+    background: #fff;
+  }
+  .card .options label:hover { border-color: var(--ikb); color: var(--ikb); }
+  .card .options input[type="radio"] { display: none; }
+  .card .options input[type="radio"]:checked + span {
+    background: var(--ikb); color: #fff; border-color: var(--ikb);
+    padding: 6px 20px; display: inline-block;
+  }
+  .card .options span { display: inline-block; }
+  .btn-wrap { text-align: center; margin-top: 40px; }
+  .btn {
+    display: inline-block; padding: 14px 48px;
+    font-size: 16px; font-weight: 700; letter-spacing: 1px;
+    background: var(--ikb); color: #fff; border: none;
+    cursor: pointer; text-transform: uppercase;
+    transition: opacity 0.2s, transform 0.15s;
+    font-family: var(--font);
+  }
+  .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+  .btn-outline {
+    background: transparent; color: var(--ikb);
+    border: 2px solid var(--ikb);
+    padding: 12px 40px; font-size: 14px; letter-spacing: 0.5px;
+  }
+  .btn-outline:hover { background: var(--ikb); color: #fff; }
+  .result-wrap { display: none; margin-top: 40px; }
+  .result-wrap.show { display: block; }
+  .result-header {
+    text-align: center; padding: 30px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .result-header .valid-badge {
+    display: inline-block; padding: 6px 18px;
+    font-size: 13px; font-weight: 700; letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .valid-badge.valid { background: var(--lemon-green); color: #1A1A1A; }
+  .valid-badge.invalid { background: var(--safety-orange); color: #fff; }
+  .score-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px; margin: 24px 0;
+  }
+  .score-item {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 16px; text-align: center;
+  }
+  .score-item .type-name { font-size: 12px; color: var(--text-secondary); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+  .score-item .type-score { font-size: 36px; font-weight: 700; margin: 4px 0; }
+  .score-item .type-max { font-size: 12px; color: var(--text-secondary); }
+  .score-item.highlight {
+    border: 2px solid var(--ikb);
+    background: #F0F2FA;
+  }
+  .interpretation { margin-top: 24px; }
+  .interpretation h3 { font-size: 18px; margin-bottom: 16px; font-weight: 700; }
+  .interp-card {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 16px 20px; margin-bottom: 10px;
+    font-size: 14px; line-height: 1.7;
+  }
+  .interp-card strong { color: var(--ikb); }
+  .actions { text-align: center; margin-top: 30px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    background: #1A1A1A; color: #fff; padding: 10px 24px;
+    font-size: 14px; font-weight: 500; z-index: 999;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  .empty-warn {
+    text-align: center; padding: 60px 20px;
+    font-size: 16px; color: var(--safety-orange); font-weight: 600;
+  }
+  footer { text-align: center; padding: 40px 20px; font-size: 12px; color: var(--text-secondary); }
+  @media (max-width: 600px) {
+    .container { padding: 20px 12px 60px; }
+    .header { padding: 40px 12px 24px; }
+    .header h1 { font-size: 24px; }
+    .card { padding: 16px; }
+    .card .q-text { font-size: 14px; }
+    .score-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .score-item .type-score { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="tag">中医五态人格测验</div>
+    <h1>五态人格测验表</h1>
+    <p>103 道题 · 基于《内经》阴阳五态人学说 · 薛崇成 / 杨秋莉 研制</p>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text">
+      <span id="progressLabel">已答 0 / 103</span>
+      <span id="progressPercent">0%</span>
+    </div>
+  </div>
+
+  <div class="quiz-section" id="quizSection"></div>
+
+  <div class="btn-wrap" id="btnWrap">
+    <button class="btn" id="submitBtn" onclick="submitQuiz()">提交问卷</button>
+  </div>
+
+  <div class="result-wrap" id="resultWrap">
+    <div class="result-header">
+      <div class="valid-badge" id="validBadge"></div>
+      <h2 id="resultTitle"></h2>
+      <p style="color:var(--text-secondary);font-size:14px;" id="resultSub"></p>
+    </div>
+    <div class="score-grid" id="scoreGrid"></div>
+    <div class="interpretation" id="interpretation"></div>
+    <div class="actions">
+      <button class="btn btn-outline" onclick="copyResult()">复制结果</button>
+      <button class="btn btn-outline" onclick="scrollToQuiz()">重新填写</button>
+    </div>
+  </div>
+
+  <footer>
+    中医五态人格测验 · 中国中医研究院针灸研究所 · 1987
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== 题目数据 ==========
+const questions = [
+  {n:1,  t:"凡是我认为正确的事情，我都要坚持。"},
+  {n:2,  t:"我对日常生活中感兴趣的事太多了。"},
+  {n:3,  t:"人家对我特别好时，我常疑心他们另有目的。"},
+  {n:4,  t:"好像我周围的人都不怎么了解我。"},
+  {n:5,  t:"不管别人对我有什么看法，我都不在乎。"},
+  {n:6,  t:"我和周围的人都合得来。"},
+  {n:7,  t:"我说话做事，很有分寸。"},
+  {n:8,  t:"我遇事镇静，不容易激动。"},
+  {n:9,  t:"我时常感到悲观失望。"},
+  {n:10, t:"我读报纸时，对我所关心的事看的详细些，有的我只看标题。"},
+  {n:11, t:"在排队的时候，有人插队，我就向他提意见，不惜与他争吵一番。"},
+  {n:12, t:"我喜欢人多热闹的场合。"},
+  {n:13, t:"我认为对任何人都不要太相信，比较安全。"},
+  {n:14, t:"我喜欢独自一人。"},
+  {n:15, t:"我自信心很强。"},
+  {n:16, t:"我经常是愉快的，很少忧郁。"},
+  {n:17, t:"我说话做事，不快不慢，从容不迫。"},
+  {n:18, t:"我不爱流露我的感情。"},
+  {n:19, t:"我优柔寡断，不能当机立断，所以把许多机会都丢掉了。"},
+  {n:20, t:"有时我也找关系买东西，但次数不多。"},
+  {n:21, t:"我的朋友们说我是急性子。"},
+  {n:22, t:"我对任何事情都抱乐观态度，对困难并不忧心忡忡。"},
+  {n:23, t:"我性情不急躁，也不疲塌。"},
+  {n:24, t:"当我要发火的时候，我总尽力克制下来。"},
+  {n:25, t:"我缺乏自信心。"},
+  {n:26, t:"我认为毫不动摇地维护自己的观点是必要的。"},
+  {n:27, t:"对不同种类的游戏和娱乐，我都喜欢。"},
+  {n:28, t:"我认为对人不能过于热情。"},
+  {n:29, t:"我不愿意同人讲话，即使他先开口，我也只应付一下。"},
+  {n:30, t:"有时我也说一两句违心的话。"},
+  {n:31, t:"我不轻率作决定，一旦做出决定后，也不轻易更改。"},
+  {n:32, t:"我爱好很广，但我并不长期坚持某一项目。"},
+  {n:33, t:"我处理问题，必定反复考虑其正反两方面。"},
+  {n:34, t:"我的态度从容，举止安详。"},
+  {n:35, t:"就是在人多热闹的场合，我也感到孤独，或者提不起兴趣。"},
+  {n:36, t:"照我的意见做的事，即使失败了，我也并不追悔。"},
+  {n:37, t:"在公共场所，我不怕生人，常跟生人交谈。"},
+  {n:38, t:"我不愿针对别人的行为表示强烈的反对或同意。"},
+  {n:39, t:"我不喜欢交际，总避开人多的地方。"},
+  {n:40, t:"我认为一个人应具有不屈不挠的精神。"},
+  {n:41, t:"我容易对一个事做出决定。"},
+  {n:42, t:"我很拘谨，我认为不能随随便便。"},
+  {n:43, t:"我常感到自己什么都不行。"},
+  {n:44, t:"太忙时，我就有些急躁。"},
+  {n:45, t:"我要做的事，不管碰到什么困难，也要争取完成。"},
+  {n:46, t:"有人夸奖我时，我就感到洋洋得意。"},
+  {n:47, t:"我不容易生气。"},
+  {n:48, t:"我性情温和，不愿与人争吵，也不与人深交。"},
+  {n:49, t:"我常担心会发生不幸事件。"},
+  {n:50, t:"我爱打抱不平。"},
+  {n:51, t:"我活泼热情，主动交朋友。"},
+  {n:52, t:"我觉得做事要有耐心，急也无用。"},
+  {n:53, t:"我常常多愁善感，忧虑重重。"},
+  {n:54, t:"要说服我改变主意是不容易的。"},
+  {n:55, t:"有人挑剔我工作中的毛病时，我就不积极了。"},
+  {n:56, t:"我对我的朋友和同事并不都是一样喜欢，对有的人好些，对有的人则差些。"},
+  {n:57, t:"我脚踏实地做事，但主动性不够。"},
+  {n:58, t:"我的情绪时常波动。"},
+  {n:59, t:"我总是昂首（头）挺腰。"},
+  {n:60, t:"在沉闷的场合，我能给大家添些生气，使气氛活跃起来。"},
+  {n:61, t:"我处理问题不偏不倚，所以很少出错误。"},
+  {n:62, t:"我的朋友们说我稳健。"},
+  {n:63, t:"我没什么爱好，兴趣很窄。"},
+  {n:64, t:"有人挑剔我的工作时，我必定与他争论一番。"},
+  {n:65, t:"我常争取机会到外地观光访问。"},
+  {n:66, t:"我说话做事不求快，慢腾腾的，有条有理。"},
+  {n:67, t:"我有时无缘无故感到不安。"},
+  {n:68, t:"压是压不服我的，口服都不容易，更不用说心服。"},
+  {n:69, t:"我说话时常指手画脚。"},
+  {n:70, t:"出风头的事，我不想干。"},
+  {n:71, t:"我宁愿一个人待在家里而不想出去访朋会友。"},
+  {n:72, t:"我认为人多少都有点自私心，我自己也不例外。"},
+  {n:73, t:"我想做的事，说干就干，恨不得立即就做成。"},
+  {n:74, t:"人少时我就感到寂寞。"},
+  {n:75, t:"我常悠闲自得。"},
+  {n:76, t:"我不容易改变观点，但我却并不为此与人争辩。"},
+  {n:77, t:"我容易疲倦，且无精打采。"},
+  {n:78, t:"我不怕打击。"},
+  {n:79, t:"我认为不需要谨小慎微，不要过于注意小节。"},
+  {n:80, t:"我对人处事都比较有节制。"},
+  {n:81, t:"我对什么事都无所谓。"},
+  {n:82, t:"别人说我开朗随和。"},
+  {n:83, t:"我从不冒险。"},
+  {n:84, t:"人家说我对人冷淡，缺乏热情。"},
+  {n:85, t:"我对人对事既热情又冷静。"},
+  {n:86, t:"朋友们说我办事有魄力，敢顶撞。"},
+  {n:87, t:"我不拘谨，往往有些粗心。"},
+  {n:88, t:"我的举止言行都很稳重。"},
+  {n:89, t:"我不想大有作为而得过且过。"},
+  {n:90, t:"我有时完不成当天的工作而拖到第二天。"},
+  {n:91, t:"我处理事情快、果断，但不老练。"},
+  {n:92, t:"我对人总是有礼貌而谦让的。"},
+  {n:93, t:"我宁愿依赖他人而不愿自立门户。"},
+  {n:94, t:"我的态度往往是和悦而严肃的。"},
+  {n:95, t:"假如人们说我乐观，我不以为然。"},
+  {n:96, t:"我对事物的反应很快，从这件事一下就联系到别的事上了。"},
+  {n:97, t:"我觉得察言观色而后行事，是必要的。"},
+  {n:98, t:"我时常生闷气。"},
+  {n:99, t:"无论是高兴或不高兴的事，我都坦然处之。"},
+  {n:100,t:"我自信我的理想若能实现，就可以做出成绩。"},
+  {n:101,t:"我喜欢说笑话和谈论有趣的事。"},
+  {n:102,t:"我认为一个人一辈子很难不说一两次谎话。"},
+  {n:103,t:"我常沉思默想，有时想的脱离现实。"}
+];
+
+// 分量表题号映射
+const scales = {
+  '太阳':  { nums: [1,5,11,15,21,26,31,36,40,45,50,54,59,64,68,73,78,86,95,100], max:20 },
+  '少阳':  { nums: [2,6,12,16,22,27,32,37,41,46,51,55,60,65,69,74,79,82,87,91,96,101], max:22 },
+  '阴阳和平': { nums: [7,17,23,33,47,61,75,85,94,99], max:10 },
+  '少阴':  { nums: [3,8,13,18,24,28,34,38,42,48,52,57,62,66,70,76,80,83,88,92,97], max:21 },
+  '太阴':  { nums: [4,9,14,19,25,29,35,39,43,49,53,58,63,67,71,77,81,84,89,93,98,103], max:22 },
+  '掩饰':  { nums: [10,20,30,44,56,72,90,102], max:8 }
+};
+
+// 结果解读文案
+const interpretations = {
+  '太阳': {
+    high: '反应强度大。表现：自信果断、有进取心、坚持己见、敢顶撞、不怕打击、勇敢激昂。可能偏向傲慢、主观、冲动、暴躁易怒。',
+    low: '反应强度较小。较随和、不争强好胜、较少主动表达强烈意见。'
+  },
+  '少阳': {
+    high: '灵活性大。表现：活泼热情、乐观开朗、善交际、反应快、兴趣广泛、喜欢热闹。可能偏向不够持久、注意力易转移。',
+    low: '灵活性较小。较为安静、不喜社交、反应相对迟缓。'
+  },
+  '阴阳和平': {
+    high: '平衡性好。表现：从容不迫、态度安详、不偏不倚、处事有分寸、情绪稳定。是五态中最理想的平衡状态。',
+    low: '平衡性较差。可能在极端情绪之间摇摆，处理事务缺乏平稳节奏。'
+  },
+  '少阴': {
+    high: '持久性好。表现：谨慎内敛、沉着冷静、做事有耐心、不轻易流露情感、考虑周全。可能偏向拘谨、主动性不足。',
+    low: '持久性较差。更容易冲动、缺乏耐心、难以坚持长期目标。'
+  },
+  '太阴': {
+    high: '趋近性差。表现：悲观忧虑、多疑敏感、孤独内省、缺乏自信、优柔寡断。容易生闷气、回避社交。',
+    low: '趋近性较好。较少悲观和疑虑，心态相对积极开放。'
+  }
+};
+
+// ========== 渲染题目 ==========
+const quizSection = document.getElementById('quizSection');
+questions.forEach(q => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'card-' + q.n;
+  card.innerHTML = `
+    <span class="q-num">${q.n}.</span>
+    <span class="q-text">${q.t}</span>
+    <div class="options">
+      <label><input type="radio" name="q${q.n}" value="1" onchange="onAnswer(${q.n})"><span>是</span></label>
+      <label><input type="radio" name="q${q.n}" value="0" onchange="onAnswer(${q.n})"><span>否</span></label>
+    </div>
+  `;
+  quizSection.appendChild(card);
+});
+
+// ========== 状态管理 ==========
+const answers = new Array(104).fill(null); // index 0 unused
+
+function onAnswer(qNum) {
+  const radios = document.getElementsByName('q' + qNum);
+  for (const r of radios) {
+    if (r.checked) { answers[qNum] = parseInt(r.value); break; }
+  }
+  const card = document.getElementById('card-' + qNum);
+  card.classList.add('selected');
+  updateProgress();
+}
+
+function updateProgress() {
+  let count = 0;
+  for (let i = 1; i <= 103; i++) { if (answers[i] !== null) count++; }
+  const pct = Math.round((count / 103) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = '已答 ' + count + ' / 103';
+  document.getElementById('progressPercent').textContent = pct + '%';
+  document.getElementById('submitBtn').disabled = (count < 103);
+}
+
+// ========== 提交与计分 ==========
+function submitQuiz() {
+  let unanswered = 0;
+  for (let i = 1; i <= 103; i++) {
+    if (answers[i] === null) { answers[i] = 0; unanswered++; }
+  }
+  if (unanswered > 5) {
+    showToast('未答题目超过 5 道（共 ' + unanswered + ' 道），请补充后再提交。');
+    return;
+  }
+
+  // 计算各分量表得分
+  const scores = {};
+  for (const [name, sc] of Object.entries(scales)) {
+    let sum = 0;
+    for (const n of sc.nums) { sum += answers[n]; }
+    scores[name] = { score: sum, max: sc.max };
+  }
+
+  const lieScore = scores['掩饰'].score;
+  const isValid = lieScore >= 5;
+
+  // 移到结果区
+  document.getElementById('resultWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // 渲染结果
+  const badge = document.getElementById('validBadge');
+  if (isValid) {
+    badge.className = 'valid-badge valid';
+    badge.textContent = '结果有效';
+    document.getElementById('resultTitle').textContent = '测试结果';
+    document.getElementById('resultSub').textContent = '掩饰分 ' + lieScore + ' / 8 — 答卷诚实度可接受';
+  } else {
+    badge.className = 'valid-badge invalid';
+    badge.textContent = '结果无效';
+    document.getElementById('resultTitle').textContent = '掩饰分不足，结果无效';
+    document.getElementById('resultSub').textContent = '掩饰分 ' + lieScore + ' / 8 — 低于 5 分，答卷诚实度存疑，请重新如实填写';
+  }
+
+  // 分数量表网格
+  const grid = document.getElementById('scoreGrid');
+  grid.innerHTML = '';
+  const personalityScales = ['太阳','少阳','阴阳和平','少阴','太阴'];
+  let maxRatio = 0;
+  let topScale = '';
+  for (const name of personalityScales) {
+    const s = scores[name];
+    const ratio = s.score / s.max;
+    if (ratio > maxRatio) { maxRatio = ratio; topScale = name; }
+  }
+  for (const name of personalityScales) {
+    const s = scores[name];
+    const ratio = s.score / s.max;
+    const pct = Math.round(ratio * 100);
+    const isTop = (name === topScale && ratio > 0);
+    const div = document.createElement('div');
+    div.className = 'score-item' + (isTop ? ' highlight' : '');
+    div.innerHTML = '<div class="type-name">' + name + '</div>' +
+      '<div class="type-score">' + s.score + '<span style="font-size:14px;color:var(--text-secondary);">/' + s.max + '</span></div>' +
+      '<div class="type-max">' + pct + '%</div>';
+    grid.appendChild(div);
+  }
+  // 掩饰分单独显示
+  const lieDiv = document.createElement('div');
+  lieDiv.className = 'score-item';
+  lieDiv.innerHTML = '<div class="type-name">掩饰</div>' +
+    '<div class="type-score" style="font-size:24px;">' + lieScore + '<span style="font-size:14px;color:var(--text-secondary);">/8</span></div>' +
+    '<div class="type-max">' + (lieScore >= 5 ? '有效' : '无效') + '</div>';
+  grid.appendChild(lieDiv);
+
+  // 解读
+  const interpDiv = document.getElementById('interpretation');
+  interpDiv.innerHTML = '<h3>分量表解读</h3>';
+  if (!isValid) {
+    interpDiv.innerHTML += '<div class="interp-card" style="border-color:var(--safety-orange);color:var(--safety-orange);">您的掩饰分低于 5 分，表明答卷可能存在掩饰倾向。请以更坦诚的态度重新填写问卷，以获得可靠结果。</div>';
+  }
+  for (const name of personalityScales) {
+    const s = scores[name];
+    const ratio = s.score / s.max;
+    const level = ratio >= 0.6 ? 'high' : 'low';
+    const interp = interpretations[name][level];
+    const label = ratio >= 0.6 ? '偏高' : '偏低';
+    const div = document.createElement('div');
+    div.className = 'interp-card';
+    div.innerHTML = '<strong>' + name + '（' + label + '）</strong>：' + interp;
+    interpDiv.appendChild(div);
+  }
+
+  // 太阳+太阴 双高警告
+  if (isValid && scores['太阳'].score / scores['太阳'].max >= 0.6 && scores['太阴'].score / scores['太阴'].max >= 0.6) {
+    const warn = document.createElement('div');
+    warn.className = 'interp-card';
+    warn.style.cssText = 'border-color:var(--safety-orange);color:var(--safety-orange);';
+    warn.innerHTML = '<strong>注意</strong>：您的太阳和太阴得分均偏高，提示性格可能存在不稳定倾向，建议结合实际情况综合判断。';
+    interpDiv.appendChild(warn);
+  }
+
+  document.getElementById('resultWrap').classList.add('show');
+}
+
+// ========== 工具函数 ==========
+function copyResult() {
+  const scores = {};
+  for (const [name, sc] of Object.entries(scales)) {
+    let sum = 0;
+    for (const n of sc.nums) { sum += (answers[n] || 0); }
+    scores[name] = { score: sum, max: sc.max };
+  }
+  const lieScore = scores['掩饰'].score;
+  const isValid = lieScore >= 5;
+  let text = '中医五态人格测验结果\n';
+  text += '======================\n';
+  text += '掩饰分：' + lieScore + '/8（' + (isValid ? '有效' : '无效') + '）\n';
+  if (!isValid) text += '⚠️ 掩饰分不足，结果不可靠\n';
+  text += '\n分量表得分：\n';
+  for (const name of ['太阳','少阳','阴阳和平','少阴','太阴']) {
+    const s = scores[name];
+    text += '  ' + name + '：' + s.score + '/' + s.max + '（' + Math.round(s.score/s.max*100) + '%）\n';
+  }
+  text += '\n详细解读请查看问卷页面。';
+
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('结果已复制到剪贴板');
+  }).catch(() => {
+    showToast('复制失败，请手动选择文字');
+  });
+}
+
+function scrollToQuiz() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('resultWrap').classList.remove('show');
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// ========== 初始化 ==========
+updateProgress();
+</script>
+</body>
+</html>
